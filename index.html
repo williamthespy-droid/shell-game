@@ -22,7 +22,7 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #064454}#throw{backgr
 <body><main>
 <header><div><h1>🐚 SHELLBOUND</h1><p>A tiny hermit crab adventure</p></div><button id="restart">↻ Restart level</button></header>
 <div id="gameWrap"><canvas id="game" width="960" height="540" aria-label="Shellbound platform game"></canvas><div id="hud"><span>🌊 Find the tidepool exit</span><span id="status">Shell ready</span></div><div id="message"><span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Throw your shell with X or the THROW button!</span></div></div>
-<div class="controls touch-only"><div class="cluster"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="cluster"><button data-key="jump">JUMP</button><button id="throw">THROW 🐚</button></div></div>
+<div class="controls touch-only"><div class="cluster"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="cluster"><button data-key="jump">JUMP</button><button id="throw">HOLD TO THROW 🐚</button></div></div>
 <p class="hint">Desktop: A/D or arrows to move · W/↑/Space to jump · Hold X to charge, then release to throw. Mobile: hold the THROW button to charge and release to throw. Your shell lands with weight and must be picked up again before another throw.</p>
 </main>
 <script>
@@ -31,7 +31,7 @@ const c=document.getElementById('game'),ctx=c.getContext('2d'),status=document.g
 const W=c.width,H=c.height,keys={left:false,right:false,jump:false};
 let crab, shell, switchOn, platformY, won, frame, jumpLock, charging, charge;
 const platforms=[{x:0,y:485,w:960,h:55},{x:170,y:390,w:155,h:18},{x:390,y:315,w:145,h:18},{x:690,y:235,w:150,h:18},{x:785,y:145,w:120,h:18}];
-function reset(){crab={x:70,y:435,vx:0,vy:0,on:false,dir:1};shell=null;switchOn=false;platformY=420;won=false;frame=0;jumpLock=false;charging=false;charge=0;status.textContent='Shell equipped · hold to charge';message.style.display='flex';message.innerHTML='<span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Hold X (or hold THROW) to charge, then release to throw.<br>Walk up to your shell to pick it up again.</span>'}
+function reset(){crab={x:70,y:435,vx:0,vy:0,on:false,dir:1};shell=null;switchOn=false;platformY=420;won=false;frame=0;jumpLock=false;charging=false;charge=0;status.textContent='Shell equipped · hold to charge';message.style.display='flex';message.innerHTML='<span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Hold X (or HOLD TO THROW) to charge, then release to throw.<br>Walk up to your shell to pick it up again.</span>'}
 function key(e,v){const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','x'].includes(k))e.preventDefault();if(k==='a'||k==='arrowleft')keys.left=v;if(k==='d'||k==='arrowright')keys.right=v;if(k==='w'||k==='arrowup'||k===' ')keys.jump=v;if(k==='x'){if(v)startCharge();else releaseCharge()}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
@@ -42,7 +42,7 @@ throwButton.addEventListener('pointerup',e=>{e.preventDefault();releaseCharge()}
 ['pointerleave','pointercancel','lostpointercapture'].forEach(t=>throwButton.addEventListener(t,()=>releaseCharge()));
  document.getElementById('restart').onclick=reset;
 function startCharge(){if(!shell&&!won&&!charging){charging=true;charge=0;status.textContent='Charging throw: 0%'}else if(shell){status.textContent='Pick up your shell before throwing again'}}
-function releaseCharge(){if(!charging)return;charging=false;const power=Math.min(1,charge/90);const speed=4.2+power*7.3;const lift=2.1+power*5.8;shell={x:crab.x+crab.dir*22,y:crab.y+7,vx:crab.dir*speed,vy:-lift,resting:false};charge=0;status.textContent='Shell thrown · go retrieve it!'}
+function releaseCharge(){if(!charging)return;charging=false;const power=Math.min(1,charge/90);const speed=4.2+power*7.3;const lift=2.1+power*5.8;shell={x:crab.x+crab.dir*22,y:crab.y+7,vx:crab.dir*speed,vy:-lift,resting:false,age:0};charge=0;status.textContent='Shell thrown · go retrieve it!'}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function draw(){
 let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#08728a');g.addColorStop(1,'#06364f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -68,14 +68,14 @@ if(keys.jump&&crab.on&&!jumpLock){crab.vy=-11;jumpLock=true}if(!keys.jump)jumpLo
 crab.vy+=.48;crab.x=Math.max(16,Math.min(W-16,crab.x+crab.vx));crab.y+=crab.vy;crab.on=false;
 let all=[...platforms,{x:545,y:platformY,w:115,h:15}];for(const p of all){if(crab.vy>=0&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&crab.y+25>=p.y&&crab.y+25<=p.y+Math.max(16,crab.vy+4)){crab.y=p.y-25;crab.vy=0;crab.on=true}}
 if(charging){charge=Math.min(90,charge+1);status.textContent='Charging throw: '+Math.round(charge/90*100)+'%'}
-if(shell){const oldY=shell.y;shell.x+=shell.vx;shell.y+=shell.vy;shell.vy+=.42;shell.vx*=.985;
+if(shell){const oldY=shell.y;shell.age++;shell.x+=shell.vx;shell.y+=shell.vy;shell.vy+=.42;shell.vx*=.985;
 // Let the shell land, bounce, and lose momentum instead of vanishing.
 const shellPlatforms=[...platforms,{x:545,y:platformY,w:115,h:15}];
 for(const p of shellPlatforms){if(shell.vy>0&&shell.x+9>p.x&&shell.x-9<p.x+p.w&&oldY+10<=p.y+3&&shell.y+10>=p.y){shell.y=p.y-10;shell.vy=Math.abs(shell.vy)>2.2?-shell.vy*.28:0;shell.vx*=.78;if(Math.abs(shell.vx)<.22)shell.vx=0;shell.resting=shell.vy===0&&shell.vx===0}}
 if(shell.x<10){shell.x=10;shell.vx=Math.abs(shell.vx)*.35}if(shell.x>W-10){shell.x=W-10;shell.vx=-Math.abs(shell.vx)*.35}
 if(!switchOn&&Math.hypot(shell.x-620,shell.y-288)<22){switchOn=true;status.textContent='Switch activated! Now retrieve your shell.'}
 // Touching the loose shell automatically puts it back on the crab.
-if(Math.abs(crab.x-shell.x)<29&&Math.abs((crab.y+7)-shell.y)<34){shell=null;status.textContent='Shell picked up · ready to charge';}
+if(shell.age>10&&Math.abs(crab.x-shell.x)<29&&Math.abs((crab.y+7)-shell.y)<34){shell=null;status.textContent='Shell picked up · ready to charge';}
 }
 if(switchOn)platformY=Math.max(205,platformY-1.1);
 if(crab.x>830&&crab.y<145){won=true;status.textContent='Level complete!';message.style.display='flex';message.innerHTML='<span>🎉 You made it to the tidepool!<br>Great shell-throwing!<br><br>Press Restart to play again.</span>'}
