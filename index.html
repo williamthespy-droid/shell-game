@@ -165,7 +165,7 @@ function update(){
  for(const p of all){if(crab.vy>=0&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&oldCrabY+25<=p.y+4&&crab.y+25>=p.y){crab.y=p.y-25;crab.vy=0;crab.on=true}}
  if(charging){charge=Math.min(100,charge+1);status.textContent='Charging throw: '+Math.round(charge)+'%'}
  // Enemies patrol the ledges they live on.
- world.enemies.forEach(e=>{if(e.dead)return;e.x+=e.speed*e.dir;if(e.dir===undefined)e.dir=1;if(e.x<e.min||e.x>e.max){e.dir*=-1;e.x=Math.max(e.min,Math.min(e.max,e.x))}
+ world.enemies.forEach(e=>{if(e.dead)return;if(e.dir===undefined)e.dir=1;e.x+=e.speed*e.dir;if(e.x<e.min||e.x>e.max){e.dir*=-1;e.x=Math.max(e.min,Math.min(e.max,e.x))}
   e.y=e.surface-15+Math.sin(frame*.07+e.min)*((e.type==='jelly')?7:1);
   if(Math.hypot(crab.x-e.x,crab.y-(e.y-2))<27)hitCrab();
  });
