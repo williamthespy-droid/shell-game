@@ -189,7 +189,13 @@ function update(){
   for(const p of all){if(shell.vy>0&&shell.x+9>p.x&&shell.x-9<p.x+p.w&&oldY+10<=p.y+4&&shell.y+10>=p.y){shell.y=p.y-10;shell.vy=Math.abs(shell.vy)>2.2?-shell.vy*shell.bounce:0;shell.vx*=.78;if(Math.abs(shell.vx)<.22)shell.vx=0;shell.resting=shell.vy===0&&shell.vx===0}}
   if(shell.x<10){shell.x=10;shell.vx=Math.abs(shell.vx)*.35}if(shell.x>W-10){shell.x=W-10;shell.vx=-Math.abs(shell.vx)*.35}
   if(!switchOn&&Math.hypot(shell.x-world.switch.x,shell.y-world.switch.y)<24){switchOn=true;status.textContent='Switch activated! The lift is rising.'}
-  world.enemies.forEach(e=>{if(e.dead||shell.hitEnemies.includes(e)||Math.hypot(shell.x-e.x,shell.y-e.y)>=22)return;\n   shell.hitEnemies.push(e);\n   if(e.armored&&shell.type!=='anchor'){shell.vx=-shell.vx*.48;shell.vy=-3;status.textContent='Armored enemy! Find the Anchor Shell.';return}\n   e.dead=true;\n   if(!shell.pierces){shell.vx*=shell.type==='anchor'?.38:.62;shell.vy=shell.type==='anchor'?-4:-2}\n   status.textContent=shell.type==='spike'?'Spike Shell pierced an enemy!':shell.type==='anchor'?'Anchor Shell smashed an enemy!':'Enemy cleared! Retrieve your shell.'\n  });
+  world.enemies.forEach(e=>{if(e.dead||shell.hitEnemies.includes(e)||Math.hypot(shell.x-e.x,shell.y-e.y)>=22)return;
+   shell.hitEnemies.push(e);
+   if(e.armored&&shell.type!=='anchor'){shell.vx=-shell.vx*.48;shell.vy=-3;status.textContent='Armored enemy! Find the Anchor Shell.';return}
+   e.dead=true;
+   if(!shell.pierces){shell.vx*=shell.type==='anchor'?.38:.62;shell.vy=shell.type==='anchor'?-4:-2}
+   status.textContent=shell.type==='spike'?'Spike Shell pierced an enemy!':shell.type==='anchor'?'Anchor Shell smashed an enemy!':'Enemy cleared! Retrieve your shell.'
+  });
   if(shell.age>18&&Math.abs(crab.x-shell.x)<29&&Math.abs((crab.y+7)-shell.y)<34){shell=null;status.textContent='Shell picked up · ready to charge'}
  }
  if(switchOn)moverY=Math.max(world.mover.targetY,moverY-1.25);
