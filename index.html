@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Shellbound — Hermit Crab Adventure</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#062b3b;color:#eafff8;font-family:system-ui, sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:14px}
+main{width:min(100%,980px)}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;flex-wrap:wrap}h1{font-size:clamp(22px,4vw,34px);margin:0;color:#a8f1dc;letter-spacing:1px}header p{margin:3px 0 0;color:#b5d9df;font-size:13px}
+#gameWrap{position:relative;border:3px solid #4c9e9b;border-radius:16px;overflow:hidden;box-shadow:0 14px 40px #00151dcc;background:#0a5063}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;font-weight:700;text-shadow:0 2px 4px #003}
+#message{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+#message span{background:#052f40dd;padding:12px 18px;border:1px solid #8ce2ce;border-radius:12px;max-width:80%;line-height:1.4}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}.cluster{display:flex;gap:8px}
+button{border:1px solid #8de2d0;background:#12677a;color:white;border-radius:13px;padding:13px 18px;font-size:16px;font-weight:750;box-shadow:0 4px 0 #064454;touch-action:none}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #064454}#throw{background:#b85d39;border-color:#ffd0a4}#restart{padding:10px 14px;font-size:14px}
+.hint{color:#b5d9df;font-size:13px;line-height:1.5;margin:10px 2px}
+@media(min-width:700px){.touch-only{display:none}}
+</style>
+</head>
+<body><main>
+<header><div><h1>🐚 SHELLBOUND</h1><p>A tiny hermit crab adventure</p></div><button id="restart">↻ Restart level</button></header>
+<div id="gameWrap"><canvas id="game" width="960" height="540" aria-label="Shellbound platform game"></canvas><div id="hud"><span>🌊 Find the tidepool exit</span><span id="status">Shell ready</span></div><div id="message"><span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Throw your shell with X or the THROW button!</span></div></div>
+<div class="controls touch-only"><div class="cluster"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="cluster"><button data-key="jump">JUMP</button><button id="throw">THROW 🐚</button></div></div>
+<p class="hint">Desktop: A/D or arrow keys to move · W/↑/Space to jump · X to throw. Mobile: use the on-screen buttons. Hit the glowing coral switch with your shell to raise the moving platform, then reach the tidepool exit.</p>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),status=document.getElementById('status'),message=document.querySelector('#message');
+const W=c.width,H=c.height,keys={left:false,right:false,jump:false};
+let crab, shell, switchOn, platformY, won, frame, jumpLock;
+const platforms=[{x:0,y:485,w:960,h:55},{x:170,y:390,w:155,h:18},{x:390,y:315,w:145,h:18},{x:690,y:235,w:150,h:18},{x:785,y:145,w:120,h:18}];
+function reset(){crab={x:70,y:435,vx:0,vy:0,on:false,dir:1};shell=null;switchOn=false;platformY=420;won=false;frame=0;jumpLock=false;status.textContent='Shell ready';message.style.display='flex';message.innerHTML='<span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Throw your shell with X or the THROW button!</span>'}
+function key(e,v){const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','x'].includes(k))e.preventDefault();if(k==='a'||k==='arrowleft')keys.left=v;if(k==='d'||k==='arrowright')keys.right=v;if(k==='w'||k==='arrowup'||k===' ')keys.jump=v;if(v&&k==='x')throwShell()}
+addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
+document.querySelector('[data-key="jump"]').addEventListener('pointerdown',()=>{keys.jump=true});['pointerup','pointerleave','pointercancel'].forEach(t=>document.querySelector('[data-key="jump"]').addEventListener(t,()=>keys.jump=false));
+document.getElementById('throw').addEventListener('pointerdown',e=>{e.preventDefault();throwShell()});document.getElementById('restart').onclick=reset;
+function throwShell(){if(!shell&&!won){shell={x:crab.x+crab.dir*22,y:crab.y+10,vx:crab.dir*8,vy:-3,life:100};status.textContent='Shell in flight!'}}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function draw(){
+let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#08728a');g.addColorStop(1,'#06364f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+for(let i=0;i<34;i++){let x=(i*137+frame*.25)%W,y=(i*71)%H;ctx.globalAlpha=.2;ctx.fillStyle='#b6f5e8';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
+ctx.fillStyle='#155e68';ctx.fillRect(0,480,W,60);for(let i=0;i<20;i++){ctx.fillStyle=i%2?'#2d8990':'#207580';ctx.beginPath();ctx.arc(i*52+12,490,18,Math.PI,0);ctx.fill()}
+platforms.forEach((p,i)=>{if(i===0)return;rect(p.x,p.y,p.w,p.h,'#b77b50');rect(p.x,p.y,p.w,5,'#e4b77a');rect(p.x+8,p.y+8,p.w-16,3,'#87553f')});
+rect(545,platformY,115,15,switchOn?'#f4c85d':'#6d9e9c');rect(545,platformY,115,4,'#fff0a4');
+ctx.fillStyle=switchOn?'#ffe66d':'#ff8d74';ctx.beginPath();ctx.arc(620,288,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1c2';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('SWITCH',588,266);
+ctx.fillStyle='#ffd66b';ctx.beginPath();ctx.arc(858,112,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c2';ctx.beginPath();ctx.arc(858,112,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('EXIT',838,83);
+if(shell){ctx.fillStyle='#e9a66f';ctx.beginPath();ctx.arc(shell.x,shell.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7a443e';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.moveTo(shell.x-5,shell.y);ctx.quadraticCurveTo(shell.x+3,shell.y-12,shell.x+6,shell.y+5);ctx.stroke()}
+ // crab body and eyes
+ctx.save();ctx.translate(crab.x,crab.y);ctx.scale(crab.dir,1);ctx.strokeStyle='#ffb17c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(-17,22);ctx.moveTo(8,12);ctx.lineTo(17,22);ctx.moveTo(-5,14);ctx.lineTo(-10,24);ctx.moveTo(5,14);ctx.lineTo(10,24);ctx.stroke();
+ctx.fillStyle='#f18a62';ctx.beginPath();ctx.ellipse(0,7,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd2a2';ctx.beginPath();ctx.arc(-8,-5,5,0,Math.PI*2);ctx.arc(8,-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#163c4a';ctx.beginPath();ctx.arc(-7,-5,2,0,Math.PI*2);ctx.arc(9,-5,2,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#d7a0bd';ctx.beginPath();ctx.arc(-13,7,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#80506b';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+ctx.fillStyle='#d6f8ed';ctx.font='12px system-ui';ctx.fillText('SEA GRASS',35,455);
+}
+function update(){
+if(won){draw();requestAnimationFrame(update);return}
+frame++;
+crab.vx=(keys.right?3.5:0)-(keys.left?3.5:0);if(crab.vx)crab.dir=Math.sign(crab.vx);
+if(keys.jump&&crab.on&&!jumpLock){crab.vy=-11;jumpLock=true}if(!keys.jump)jumpLock=false;
+crab.vy+=.48;crab.x=Math.max(16,Math.min(W-16,crab.x+crab.vx));crab.y+=crab.vy;crab.on=false;
+let all=[...platforms,{x:545,y:platformY,w:115,h:15}];for(const p of all){if(crab.vy>=0&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&crab.y+25>=p.y&&crab.y+25<=p.y+Math.max(16,crab.vy+4)){crab.y=p.y-25;crab.vy=0;crab.on=true}}
+if(shell){shell.x+=shell.vx;shell.y+=shell.vy;shell.vy+=.13;shell.life--;if(!switchOn&&shell.x>604&&shell.x<638&&shell.y>270&&shell.y<310){switchOn=true;status.textContent='Switch activated!';shell=null}else if(shell.life<=0||shell.x<0||shell.x>W||shell.y>H){shell=null;status.textContent='Shell ready'}}
+if(switchOn)platformY=Math.max(205,platformY-1.1);
+if(crab.x>830&&crab.y<145){won=true;status.textContent='Level complete!';message.style.display='flex';message.innerHTML='<span>🎉 You made it to the tidepool!<br>Great shell-throwing!<br><br>Press Restart to play again.</span>'}
+if(crab.y>H+60)reset();
+draw();requestAnimationFrame(update)
+}
+reset();update();
+})();
+</script></body></html>
