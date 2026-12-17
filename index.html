@@ -51,7 +51,8 @@ let pulleyState=null;
 function pulleyPlatforms(){return pulleyState?[pulleyState.left,pulleyState.right]:[];}
 function platformWeight(p){
  let weight=0;
- const playerOn=crab&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&Math.abs(crab.y+25-p.y)<10;
+ const hb=crab?playerHitbox():null;
+ const playerOn=hb&&hb.right>p.x&&hb.left<p.x+p.w&&Math.abs(crab.y+25-p.y)<10;
  if(playerOn)weight+=.8+(hasShell()?shellMass[shellType]:0);
  const shellOn=shell&&shell.resting&&shell.x+9>p.x&&shell.x-9<p.x+p.w&&Math.abs(shell.y+10-p.y)<9;
  if(shellOn)weight+=shellMass[shell.type]||.5;
@@ -82,6 +83,19 @@ const SHELLS={
  anchor:{name:'Anchor Shell',color:'#a7b7c8',description:'Sturdy and hard-hitting; breaks through armored enemies.',speed:3.3,powerSpeed:5.8,lift:1.4,powerLift:4.2,gravity:.58,bounce:.18,pierces:false,move:{speed:2.85,accel:.5,friction:.7,air:.58,jump:-10,gravity:.55}},
  spike:{name:'Spike Shell',color:'#f2a65a',description:'Fast, flat and sharp; pierces through several enemies.',speed:5.5,powerSpeed:8.5,lift:1.3,powerLift:3.8,gravity:.35,bounce:.35,pierces:true,move:{speed:3.95,accel:.92,friction:.9,air:.73,jump:-10.7,gravity:.46}}
 };
+// Collision boxes follow the visible crab body, not the large decorative shell.
+function playerHitbox(){
+ const cx=crab.x+8,cy=crab.y+10;
+ return {left:cx-11,right:cx+11,top:cy-11,bottom:cy+13,cx,cy};
+}
+function enemyHitbox(e){
+ const halfW=e.type==='puffer'?17:e.type==='urchin'?16:13;
+ const halfH=e.type==='jelly'?16:e.type==='puffer'?16:14;
+ return {left:e.x-halfW,right:e.x+halfW,top:e.y-halfH,bottom:e.y+halfH};
+}
+function overlaps(a,b){
+ return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+}
 function hasShell(){return shell===null;}
 function movementStats(){return hasShell()?SHELLS[shellType].move:{speed:4.45,accel:.82,friction:.84,air:.86,jump:-12.4,gravity:.42};}
 function updateShellLabel(){const spec=SHELLS[shellType];shellLabel.textContent=hasShell()?'🐚 '+spec.name+' · '+({reef:'balanced',bubble:'light & floaty',anchor:'sturdy & steady',spike:'quick & nimble'}[shellType]):'🦀 No shell · agile';}
@@ -265,14 +279,14 @@ function update(){
  crab.vy=Math.min(16,crab.vy+move.gravity);crab.x=Math.max(16,Math.min(W-16,crab.x+crab.vx));crab.y+=crab.vy;crab.on=false;
  const all=[ground,...platforms,...pulleyPlatforms(),{x:world.mover.x,y:moverY,w:world.mover.w,h:world.mover.h}];
  crab.ridingPulley=null;
- for(const p of all){if(crab.vy>=0&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&oldCrabY+25<=p.y+4&&crab.y+25>=p.y){crab.y=p.y-25;crab.vy=0;crab.on=true;crab.ridingPulley=p.pulleySide||null}}
+ for(const p of all){const hb=playerHitbox();if(crab.vy>=0&&hb.right>p.x&&hb.left<p.x+p.w&&oldCrabY+25<=p.y+4&&crab.y+25>=p.y){crab.y=p.y-25;crab.vy=0;crab.on=true;crab.ridingPulley=p.pulleySide||null}}
  if(charging){charge=Math.min(100,charge+1);status.textContent=SHELLS[shellType].name+' charge: '+Math.round(charge)+'%'}
  // Collect a new shell style by walking over its glowing pickup.
- world.shellPickups.forEach(p=>{if(!p.taken&&Math.hypot(crab.x-p.x,crab.y-p.y)<29){p.taken=true;shellType=p.type;updateShellLabel();status.textContent='Found '+SHELLS[shellType].name+'! '+SHELLS[shellType].description}});
+ world.shellPickups.forEach(p=>{const hb=playerHitbox();if(!p.taken&&Math.hypot(hb.cx-p.x,hb.cy-p.y)<25){p.taken=true;shellType=p.type;updateShellLabel();status.textContent='Found '+SHELLS[shellType].name+'! '+SHELLS[shellType].description}});
  // Enemies patrol the ledges they live on.
  world.enemies.forEach(e=>{if(e.dead)return;if(e.dir===undefined)e.dir=1;e.x+=e.speed*e.dir;if(e.x<e.min||e.x>e.max){e.dir*=-1;e.x=Math.max(e.min,Math.min(e.max,e.x))}
   e.y=e.surface-15+Math.sin(frame*.07+e.min)*((e.type==='jelly')?7:1);
-  if(Math.hypot(crab.x-e.x,crab.y-(e.y-2))<27)hitCrab();
+  if(overlaps(playerHitbox(),enemyHitbox(e)))hitCrab();
  });
  // The thrown shell has weight: gravity, platform bounces and friction.
  if(shell){
@@ -291,7 +305,7 @@ function update(){
  }
  if(switchOn)moverY=Math.max(world.mover.targetY,moverY-1.25);
  // Contact with urchins on the floor.
- world.hazards.forEach(h=>{if(Math.abs(crab.x-h.x)<18&&Math.abs((crab.y+18)-h.y)<25)hitCrab()});
+ world.hazards.forEach(h=>{const hb=playerHitbox();const hazard={left:h.x-9,right:h.x+9,top:h.y-9,bottom:h.y+9};if(overlaps(hb,hazard))hitCrab()});
  if(crab.y>H+60){crab.x=60;crab.y=460;crab.vx=0;crab.vy=0;crab.ridingPulley=null;hitCrab()}
  if(crab.x>world.exit.x-15&&crab.y<world.exit.y+26){
   won=true;active=false;charging=false;status.textContent='Level complete!';
