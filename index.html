@@ -203,7 +203,7 @@ function drawTrajectory(){
  ctx.restore();
 }
 function draw(){
- if(shellboundArt.complete&&shellboundArt.naturalWidth){ctx.globalAlpha=.22;sprite(0,76,48,20,0,330,W,150);ctx.globalAlpha=1}
+ if(shellboundArt.complete&&shellboundArt.naturalWidth){ctx.globalAlpha=.22;sprite(153,192,102,64,0,330,W,150);ctx.globalAlpha=1}
  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,world.top);g.addColorStop(1,world.bottom);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
  for(let i=0;i<40;i++){const x=(i*137+frame*.23)%W,y=(i*71)%H;ctx.globalAlpha=.18;ctx.fillStyle='#c5f8ed';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;
  ctx.fillStyle=world.floor;ctx.fillRect(0,480,W,60);
@@ -234,7 +234,7 @@ function draw(){
  // Hermit crab
  ctx.save();ctx.translate(crab.x,crab.y);ctx.scale(crab.dir,1);
  if(invulnerable>0&&Math.floor(frame/5)%2===0)ctx.globalAlpha=.35;
- if(shell&&shellboundArt.complete&&shellboundArt.naturalWidth){const playerSprite={reef:[0,0],bubble:[51,0],anchor:[153,0],spike:[204,0]}[shellType]||[0,0];sprite(playerSprite[0],playerSprite[1],51,64,-26,-23,52,48)}else{
+ if(!shell&&shellboundArt.complete&&shellboundArt.naturalWidth){const playerSprite={reef:[0,0],bubble:[51,0],anchor:[153,0],spike:[204,0]}[shellType]||[0,0];sprite(playerSprite[0],playerSprite[1],51,64,-26,-23,52,48)}else{
  ctx.strokeStyle='#ffb17c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(-17,22);ctx.moveTo(8,12);ctx.lineTo(17,22);ctx.moveTo(-5,14);ctx.lineTo(-10,24);ctx.moveTo(5,14);ctx.lineTo(10,24);ctx.stroke();
  ctx.fillStyle='#f18a62';ctx.beginPath();ctx.ellipse(0,7,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd2a2';ctx.beginPath();ctx.arc(-8,-5,5,0,Math.PI*2);ctx.arc(8,-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#163c4a';ctx.beginPath();ctx.arc(-7,-5,2,0,Math.PI*2);ctx.arc(9,-5,2,0,Math.PI*2);ctx.fill();
  }ctx.restore();
