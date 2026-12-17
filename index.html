@@ -38,6 +38,11 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #064454}#throw{backgr
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+// Sprite atlas used by the optional pixel-art layer. The vector artwork below remains the fallback.
+const shellboundArt=new Image();
+shellboundArt.decoding='async';
+shellboundArt.src='assets/shellbound_atlas.webp';
+shellboundArt.onerror=()=>{console.warn('Shellbound sprite atlas could not be loaded; using built-in artwork.');};
 const status=document.getElementById('status'),levelName=document.getElementById('levelName'),shellLabel=document.getElementById('shellLabel'),livesLabel=document.getElementById('lives'),message=document.getElementById('message');
 const W=canvas.width,H=canvas.height,keys={left:false,right:false,jump:false};
 const ground={x:0,y:485,w:960,h:55};
