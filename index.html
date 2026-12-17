@@ -55,6 +55,8 @@ function platformWeight(p){
 function updatePulley(){
  if(!pulleyState)return;
  const leftY=pulleyState.left.y,rightY=pulleyState.right.y;
+ const shellOnLeft=shell&&shell.resting&&shell.x+9>pulleyState.left.x&&shell.x-9<pulleyState.left.x+pulleyState.left.w&&Math.abs(shell.y+10-leftY)<9;
+ const shellOnRight=shell&&shell.resting&&shell.x+9>pulleyState.right.x&&shell.x-9<pulleyState.right.x+pulleyState.right.w&&Math.abs(shell.y+10-rightY)<9;
  const imbalance=platformWeight(pulleyState.left)-platformWeight(pulleyState.right);
  pulleyState.velocity+=(imbalance*.045-pulleyState.offset*.0018);
  pulleyState.velocity=Math.max(-1.45,Math.min(1.45,pulleyState.velocity));
@@ -66,6 +68,8 @@ function updatePulley(){
  pulleyState.right.y=pulleyState.baseY-pulleyState.offset;
  if(crab.ridingPulley==='left')crab.y+=pulleyState.left.y-leftY;
  if(crab.ridingPulley==='right')crab.y+=pulleyState.right.y-rightY;
+ if(shellOnLeft)shell.y+=pulleyState.left.y-leftY;
+ if(shellOnRight)shell.y+=pulleyState.right.y-rightY;
 }
 const SHELLS={
  reef:{name:'Reef Shell',color:'#d7a0bd',description:'Balanced throws that bounce off ledges.',speed:4.1,powerSpeed:7.4,lift:2,powerLift:5.9,gravity:.42,bounce:.28,pierces:false,move:{speed:3.5,accel:.58,friction:.76,air:.68,jump:-11,gravity:.48}},
