@@ -23,21 +23,26 @@ button:active{transform:translateY(3px);box-shadow:0 1px 0 #064454}#throw{backgr
 <header><div><h1>🐚 SHELLBOUND</h1><p>A tiny hermit crab adventure</p></div><button id="restart">↻ Restart level</button></header>
 <div id="gameWrap"><canvas id="game" width="960" height="540" aria-label="Shellbound platform game"></canvas><div id="hud"><span>🌊 Find the tidepool exit</span><span id="status">Shell ready</span></div><div id="message"><span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Throw your shell with X or the THROW button!</span></div></div>
 <div class="controls touch-only"><div class="cluster"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="cluster"><button data-key="jump">JUMP</button><button id="throw">THROW 🐚</button></div></div>
-<p class="hint">Desktop: A/D or arrow keys to move · W/↑/Space to jump · X to throw. Mobile: use the on-screen buttons. Hit the glowing coral switch with your shell to raise the moving platform, then reach the tidepool exit.</p>
+<p class="hint">Desktop: A/D or arrows to move · W/↑/Space to jump · Hold X to charge, then release to throw. Mobile: hold the THROW button to charge and release to throw. Your shell lands with weight and must be picked up again before another throw.</p>
 </main>
 <script>
 (()=>{
 const c=document.getElementById('game'),ctx=c.getContext('2d'),status=document.getElementById('status'),message=document.querySelector('#message');
 const W=c.width,H=c.height,keys={left:false,right:false,jump:false};
-let crab, shell, switchOn, platformY, won, frame, jumpLock;
+let crab, shell, switchOn, platformY, won, frame, jumpLock, charging, charge;
 const platforms=[{x:0,y:485,w:960,h:55},{x:170,y:390,w:155,h:18},{x:390,y:315,w:145,h:18},{x:690,y:235,w:150,h:18},{x:785,y:145,w:120,h:18}];
-function reset(){crab={x:70,y:435,vx:0,vy:0,on:false,dir:1};shell=null;switchOn=false;platformY=420;won=false;frame=0;jumpLock=false;status.textContent='Shell ready';message.style.display='flex';message.innerHTML='<span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Throw your shell with X or the THROW button!</span>'}
-function key(e,v){const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','x'].includes(k))e.preventDefault();if(k==='a'||k==='arrowleft')keys.left=v;if(k==='d'||k==='arrowright')keys.right=v;if(k==='w'||k==='arrowup'||k===' ')keys.jump=v;if(v&&k==='x')throwShell()}
+function reset(){crab={x:70,y:435,vx:0,vy:0,on:false,dir:1};shell=null;switchOn=false;platformY=420;won=false;frame=0;jumpLock=false;charging=false;charge=0;status.textContent='Shell equipped · hold to charge';message.style.display='flex';message.innerHTML='<span>Move with A/D or ←/→ · Jump with W, ↑ or Space<br>Hold X (or hold THROW) to charge, then release to throw.<br>Walk up to your shell to pick it up again.</span>'}
+function key(e,v){const k=e.key.toLowerCase();if(['arrowleft','arrowright','arrowup',' ','x'].includes(k))e.preventDefault();if(k==='a'||k==='arrowleft')keys.left=v;if(k==='d'||k==='arrowright')keys.right=v;if(k==='w'||k==='arrowup'||k===' ')keys.jump=v;if(k==='x'){if(v)startCharge();else releaseCharge()}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))});
 document.querySelector('[data-key="jump"]').addEventListener('pointerdown',()=>{keys.jump=true});['pointerup','pointerleave','pointercancel'].forEach(t=>document.querySelector('[data-key="jump"]').addEventListener(t,()=>keys.jump=false));
-document.getElementById('throw').addEventListener('pointerdown',e=>{e.preventDefault();throwShell()});document.getElementById('restart').onclick=reset;
-function throwShell(){if(!shell&&!won){shell={x:crab.x+crab.dir*22,y:crab.y+10,vx:crab.dir*8,vy:-3,life:100};status.textContent='Shell in flight!'}}
+const throwButton=document.getElementById('throw');
+throwButton.addEventListener('pointerdown',e=>{e.preventDefault();if(throwButton.setPointerCapture)throwButton.setPointerCapture(e.pointerId);startCharge()});
+throwButton.addEventListener('pointerup',e=>{e.preventDefault();releaseCharge()});
+['pointerleave','pointercancel','lostpointercapture'].forEach(t=>throwButton.addEventListener(t,()=>releaseCharge()));
+ document.getElementById('restart').onclick=reset;
+function startCharge(){if(!shell&&!won&&!charging){charging=true;charge=0;status.textContent='Charging throw: 0%'}else if(shell){status.textContent='Pick up your shell before throwing again'}}
+function releaseCharge(){if(!charging)return;charging=false;const power=Math.min(1,charge/90);const speed=4.2+power*7.3;const lift=2.1+power*5.8;shell={x:crab.x+crab.dir*22,y:crab.y+7,vx:crab.dir*speed,vy:-lift,resting:false};charge=0;status.textContent='Shell thrown · go retrieve it!'}
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function draw(){
 let g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#08728a');g.addColorStop(1,'#06364f');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -47,7 +52,8 @@ platforms.forEach((p,i)=>{if(i===0)return;rect(p.x,p.y,p.w,p.h,'#b77b50');rect(p
 rect(545,platformY,115,15,switchOn?'#f4c85d':'#6d9e9c');rect(545,platformY,115,4,'#fff0a4');
 ctx.fillStyle=switchOn?'#ffe66d':'#ff8d74';ctx.beginPath();ctx.arc(620,288,13,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff1c2';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('SWITCH',588,266);
 ctx.fillStyle='#ffd66b';ctx.beginPath();ctx.arc(858,112,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff4c2';ctx.beginPath();ctx.arc(858,112,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('EXIT',838,83);
-if(shell){ctx.fillStyle='#e9a66f';ctx.beginPath();ctx.arc(shell.x,shell.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7a443e';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.moveTo(shell.x-5,shell.y);ctx.quadraticCurveTo(shell.x+3,shell.y-12,shell.x+6,shell.y+5);ctx.stroke()}
+if(shell){ctx.fillStyle='#e9a66f';ctx.beginPath();ctx.arc(shell.x,shell.y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7a443e';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.moveTo(shell.x-5,shell.y);ctx.quadraticCurveTo(shell.x+3,shell.y-12,shell.x+6,shell.y+5);ctx.stroke();if(shell.resting){ctx.fillStyle='#c8f5df';ctx.font='bold 12px system-ui';ctx.fillText('PICK UP',shell.x-25,shell.y-18)}}
+if(charging){const pct=Math.min(1,charge/90);const bx=Math.max(10,Math.min(W-150,crab.x-55)),by=crab.y-54;ctx.fillStyle='#052f40';ctx.fillRect(bx,by,110,12);ctx.fillStyle=pct>.8?'#ffd66b':'#8de2d0';ctx.fillRect(bx+2,by+2,106*pct,8);ctx.strokeStyle='#eafff8';ctx.lineWidth=1;ctx.strokeRect(bx,by,110,12);ctx.fillStyle='#fff';ctx.font='bold 11px system-ui';ctx.fillText('THROW POWER '+Math.round(pct*100)+'%',bx,by-6)}
  // crab body and eyes
 ctx.save();ctx.translate(crab.x,crab.y);ctx.scale(crab.dir,1);ctx.strokeStyle='#ffb17c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(-17,22);ctx.moveTo(8,12);ctx.lineTo(17,22);ctx.moveTo(-5,14);ctx.lineTo(-10,24);ctx.moveTo(5,14);ctx.lineTo(10,24);ctx.stroke();
 ctx.fillStyle='#f18a62';ctx.beginPath();ctx.ellipse(0,7,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd2a2';ctx.beginPath();ctx.arc(-8,-5,5,0,Math.PI*2);ctx.arc(8,-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#163c4a';ctx.beginPath();ctx.arc(-7,-5,2,0,Math.PI*2);ctx.arc(9,-5,2,0,Math.PI*2);ctx.fill();
@@ -61,7 +67,16 @@ crab.vx=(keys.right?3.5:0)-(keys.left?3.5:0);if(crab.vx)crab.dir=Math.sign(crab.
 if(keys.jump&&crab.on&&!jumpLock){crab.vy=-11;jumpLock=true}if(!keys.jump)jumpLock=false;
 crab.vy+=.48;crab.x=Math.max(16,Math.min(W-16,crab.x+crab.vx));crab.y+=crab.vy;crab.on=false;
 let all=[...platforms,{x:545,y:platformY,w:115,h:15}];for(const p of all){if(crab.vy>=0&&crab.x+12>p.x&&crab.x-12<p.x+p.w&&crab.y+25>=p.y&&crab.y+25<=p.y+Math.max(16,crab.vy+4)){crab.y=p.y-25;crab.vy=0;crab.on=true}}
-if(shell){shell.x+=shell.vx;shell.y+=shell.vy;shell.vy+=.13;shell.life--;if(!switchOn&&shell.x>604&&shell.x<638&&shell.y>270&&shell.y<310){switchOn=true;status.textContent='Switch activated!';shell=null}else if(shell.life<=0||shell.x<0||shell.x>W||shell.y>H){shell=null;status.textContent='Shell ready'}}
+if(charging){charge=Math.min(90,charge+1);status.textContent='Charging throw: '+Math.round(charge/90*100)+'%'}
+if(shell){const oldY=shell.y;shell.x+=shell.vx;shell.y+=shell.vy;shell.vy+=.42;shell.vx*=.985;
+// Let the shell land, bounce, and lose momentum instead of vanishing.
+const shellPlatforms=[...platforms,{x:545,y:platformY,w:115,h:15}];
+for(const p of shellPlatforms){if(shell.vy>0&&shell.x+9>p.x&&shell.x-9<p.x+p.w&&oldY+10<=p.y+3&&shell.y+10>=p.y){shell.y=p.y-10;shell.vy=Math.abs(shell.vy)>2.2?-shell.vy*.28:0;shell.vx*=.78;if(Math.abs(shell.vx)<.22)shell.vx=0;shell.resting=shell.vy===0&&shell.vx===0}}
+if(shell.x<10){shell.x=10;shell.vx=Math.abs(shell.vx)*.35}if(shell.x>W-10){shell.x=W-10;shell.vx=-Math.abs(shell.vx)*.35}
+if(!switchOn&&Math.hypot(shell.x-620,shell.y-288)<22){switchOn=true;status.textContent='Switch activated! Now retrieve your shell.'}
+// Touching the loose shell automatically puts it back on the crab.
+if(Math.abs(crab.x-shell.x)<29&&Math.abs((crab.y+7)-shell.y)<34){shell=null;status.textContent='Shell picked up · ready to charge';}
+}
 if(switchOn)platformY=Math.max(205,platformY-1.1);
 if(crab.x>830&&crab.y<145){won=true;status.textContent='Level complete!';message.style.display='flex';message.innerHTML='<span>🎉 You made it to the tidepool!<br>Great shell-throwing!<br><br>Press Restart to play again.</span>'}
 if(crab.y>H+60)reset();
