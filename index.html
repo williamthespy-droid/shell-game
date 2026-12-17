@@ -153,10 +153,10 @@ throwButton.addEventListener('pointerup',e=>{e.preventDefault();releaseCharge()}
 document.getElementById('restart').onclick=()=>loadLevel(levelIndex,true);
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function sprite(sx,sy,sw,sh,x,y,w,h){if(shellboundArt.complete&&shellboundArt.naturalWidth)ctx.drawImage(shellboundArt,sx,sy,sw,sh,x,y,w,h)}
-function drawShell(x,y,type='reef'){const spec=SHELLS[type]||SHELLS.reef;const map={reef:[20,0],bubble:[40,0],anchor:[60,0],spike:[80,0]};if(shellboundArt.complete&&shellboundArt.naturalWidth){const p=map[type]||map.reef;sprite(p[0],0,18,20,x-13,y-13,26,26);return}ctx.fillStyle=spec.color;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7a443e';ctx.lineWidth=3;ctx.stroke()}
+function drawShell(x,y,type='reef'){const spec=SHELLS[type]||SHELLS.reef;ctx.fillStyle=spec.color;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.strokeStyle=type==='anchor'?'#40566c':type==='spike'?'#8f4d27':'#7a443e';ctx.lineWidth=3;ctx.stroke();ctx.beginPath();ctx.moveTo(x-5,y);ctx.quadraticCurveTo(x+3,y-12,x+6,y+5);ctx.stroke();if(type==='spike'){ctx.fillStyle='#ffe1a4';ctx.beginPath();ctx.moveTo(x+7,y-4);ctx.lineTo(x+17,y);ctx.lineTo(x+7,y+4);ctx.fill()}if(type==='anchor'){ctx.strokeStyle='#e2edf5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-12,y-12);ctx.lineTo(x-17,y-17);ctx.stroke()}}
 function drawEnemy(e){
  const y=e.y;
- if(shellboundArt.complete&&shellboundArt.naturalWidth){const p=e.type==='urchin'?[0,20]:e.type==='puffer'?[20,20]:[40,20];sprite(p[0],p[1],19,20,e.x-17,y-18,34,36);return}
+ if(shellboundArt.complete&&shellboundArt.naturalWidth){const p=e.type==='urchin'?[32,64]:e.type==='puffer'?[64,64]:[96,64];sprite(p[0],p[1],32,32,e.x-18,y-19,36,38);return}
  if(e.type==='urchin'){
   ctx.fillStyle='#ed8a69';ctx.strokeStyle='#6d4354';ctx.lineWidth=2;
   for(let a=0;a<Math.PI*2;a+=Math.PI/5){ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*8,y+Math.sin(a)*8);ctx.lineTo(e.x+Math.cos(a)*17,y+Math.sin(a)*17);ctx.stroke()}
@@ -210,7 +210,7 @@ function draw(){
  for(let i=0;i<20;i++){ctx.fillStyle=i%2?'#2d8990':'#207580';ctx.beginPath();ctx.arc(i*52+12,490,18,Math.PI,0);ctx.fill()}
  // Decorative kelp
  for(let i=0;i<9;i++){const x=25+i*115;ctx.strokeStyle=levelIndex===2?'#4d9b70':'#389b89';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,482);ctx.quadraticCurveTo(x-16+Math.sin(frame*.025+i)*12,430,x+Math.sin(frame*.025+i)*15,385+(i%3)*12);ctx.stroke()}
- platforms.forEach(p=>{if(shellboundArt.complete&&shellboundArt.naturalWidth){for(let xx=p.x;xx<p.x+p.w;xx+=48)sprite(80,40,16,16,xx,p.y,Math.min(48,p.x+p.w-xx),p.h)}else{rect(p.x,p.y,p.w,p.h,'#b77b50');rect(p.x,p.y,p.w,5,'#e4b77a')}});
+ platforms.forEach(p=>{if(shellboundArt.complete&&shellboundArt.naturalWidth){sprite(32,96,32,32,p.x,p.y-5,p.w,p.h+10)}else{rect(p.x,p.y,p.w,p.h,'#b77b50');rect(p.x,p.y,p.w,5,'#e4b77a')}});
  // Counterweighted platforms connected by a pulley.
  if(pulleyState){
   const left=pulleyState.left,right=pulleyState.right,ax=pulleyState.anchorX,ay=pulleyState.anchorY;
@@ -234,10 +234,10 @@ function draw(){
  // Hermit crab
  ctx.save();ctx.translate(crab.x,crab.y);ctx.scale(crab.dir,1);
  if(invulnerable>0&&Math.floor(frame/5)%2===0)ctx.globalAlpha=.35;
- if(shellboundArt.complete&&shellboundArt.naturalWidth){sprite(0,0,19,18,-20,-15,40,38)}
+ if(shell&&shellboundArt.complete&&shellboundArt.naturalWidth){const playerSprite={reef:[0,0],bubble:[32,0],anchor:[96,0],spike:[0,32]}[shellType]||[0,0];sprite(playerSprite[0],playerSprite[1],32,32,-23,-20,46,42)}else{
  ctx.strokeStyle='#ffb17c';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,12);ctx.lineTo(-17,22);ctx.moveTo(8,12);ctx.lineTo(17,22);ctx.moveTo(-5,14);ctx.lineTo(-10,24);ctx.moveTo(5,14);ctx.lineTo(10,24);ctx.stroke();
  ctx.fillStyle='#f18a62';ctx.beginPath();ctx.ellipse(0,7,17,13,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd2a2';ctx.beginPath();ctx.arc(-8,-5,5,0,Math.PI*2);ctx.arc(8,-5,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#163c4a';ctx.beginPath();ctx.arc(-7,-5,2,0,Math.PI*2);ctx.arc(9,-5,2,0,Math.PI*2);ctx.fill();
- if(!shell){ctx.fillStyle=SHELLS[shellType].color;ctx.beginPath();ctx.arc(-13,7,9,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#80506b';ctx.lineWidth=2;ctx.stroke()}ctx.restore();
+ }ctx.restore();
  ctx.fillStyle='#d6f8ed';ctx.font='12px system-ui';ctx.fillText('SEA GRASS',35,455);
 }
 function hitCrab(){
